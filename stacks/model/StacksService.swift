@@ -9,7 +9,7 @@ import Foundation
 import Security
 
 let baseUrl = "https://stacks-tpzmh.ondigitalocean.app/v1/"
-// let baseUrl = "http://192.168.1.28:5000/v1/"
+//let baseUrl = "http://192.168.4.69:5000/v1/"  // Python Flask version
 
 class StacksService {
     
@@ -99,6 +99,8 @@ class StacksService {
             request.addValue("application/json", forHTTPHeaderField: "accept")
             request.addValue("application/json", forHTTPHeaderField: "Content-Type")
             request.httpBody = try? JSONEncoder().encode(card)
+            
+            try? print(JSONEncoder().encode(card))
         }
         else
         {
@@ -202,6 +204,47 @@ class StacksService {
             DispatchQueue.main.async
             {
                 completion(score)
+            }
+        }.resume()
+    }
+
+    static func createStack(stack: Stack, completion:@escaping (Stack?) -> ()) {
+        let url = URL(string: baseUrl + "stacks/")
+        
+        var request : URLRequest
+        
+        if let token = getToken()
+        {
+            request = URLRequest(url: url!)
+            request.setValue(" Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.httpMethod = "POST"
+            request.addValue("application/json", forHTTPHeaderField: "accept")
+            request.addValue("application/json", forHTTPHeaderField: "Content-Type")
+            request.httpBody = try? JSONEncoder().encode(stack)
+        }
+        else
+        {
+            completion(nil)
+            return
+        }
+        
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            var stack: Stack? = nil
+            
+            do
+            {
+                if let bangData = data {
+                    stack = try JSONDecoder().decode(Stack.self, from: bangData)
+                }
+            }
+            catch
+            {
+                print("\(error)")
+            }
+
+            DispatchQueue.main.async
+            {
+                completion(stack)
             }
         }.resume()
     }

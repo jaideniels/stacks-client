@@ -32,4 +32,18 @@ class Stack : Codable, Identifiable, ObservableObject {
         case name = "name"
         case cards = "cards"
     }
+    
+    func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        
+        // For new stacks (id = 0), only send the name
+        if id == 0 {
+            try container.encode(name, forKey: .name)
+        } else {
+            // For existing stacks, encode everything
+            try container.encode(id, forKey: .id)
+            try container.encode(name, forKey: .name)
+            try container.encode(cards, forKey: .cards)
+        }
+    }
 }

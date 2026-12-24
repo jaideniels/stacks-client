@@ -27,26 +27,29 @@ class Game {
         nextCard()
     }
     
-    private func updateScore() {
-        if let bangScore = score {
-            StacksService.putScore(score: bangScore)  { score in
-                
-            }
+    // Looks the score up at swipe time rather than using the one cached in nextCard(),
+    // because server scores can arrive after the card was dealt.
+    private func adjustScore(by delta: Int) {
+        guard let bangClue = clue else { return }
+        let model = Model.getModel()
+        let bangScore = model.getScore(clue_id: bangClue.id)
+        bangScore.score = min(max(bangScore.score + delta, MIN_SCORE), MAX_SCORE)
+        self.score = bangScore
+
+        // Score is a class, so mutating it doesn't publish; setting it in the model does,
+        // which stores it and refreshes the progress rings in StacksView.
+        model.updateScore(score: bangScore)
+        StacksService.putScore(score: bangScore)  { score in
+
         }
     }
-    
+
     func noit() {
-        if let bangScore = score {
-            bangScore.score = min(bangScore.score + 1, 5)
-        }
-        updateScore()
+        adjustScore(by: 1)
     }
-    
+
     func dunnoit() {
-        if let bangScore = score {
-            bangScore.score = max(bangScore.score - 1, 1)
-        }
-        updateScore()
+        adjustScore(by: -1)
     }
     
     func cardLearned(inCard : Card?) -> Bool {
@@ -90,32 +93,38 @@ class Game {
     }
     
     func nextCard() {
-        if stack.cards.isEmpty {
-            return
-        }
-            
         if learning && cardLearned(inCard:self.card) {
             updateLearningDeck()
         }
 
         var activeStack = stack.cards
-        
-        if (learning) {
+        if learning {
             activeStack = learningDeck
         }
         
-        var nextCard : Card
+        // Clear game state if no cards available
+        guard !activeStack.isEmpty else {
+            clearGameState()
+            return
+        }
+        
+        // Find next card (avoiding current card if possible)
+        var nextCard: Card
         repeat {
             nextCard = activeStack.randomElement()!
-        } while self.card != nil && nextCard == self.card && self.stack.cards.count > 1
+        } while self.card != nil && nextCard == self.card && activeStack.count > 1
         
-        let nextClue = nextCard.clues.randomElement()
-        
+        // Set up new card state
         self.card = nextCard
-        self.clue = nextClue
+        self.clue = nextCard.clues.randomElement()
         self.facts = nextCard.facts
-
-        // grab the score from the local cache
-        self.score = Model.getModel().getScore(clue_id: clue!.id)
+        self.score = clue.map { Model.getModel().getScore(clue_id: $0.id) }
+    }
+    
+    private func clearGameState() {
+        self.card = nil
+        self.clue = nil
+        self.facts = nil
+        self.score = nil
     }
 }

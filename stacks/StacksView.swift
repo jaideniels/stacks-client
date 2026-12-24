@@ -12,6 +12,8 @@ struct StacksView: View {
     @State var showingAuthSheet : Bool
     @State var editMode : Bool
     @State var dataLoaded = false
+    @State var showingCreateStackSheet = false
+    @State var newStackName = ""
      
     init() {
         UITableView.appearance().backgroundColor = .white
@@ -23,9 +25,27 @@ struct StacksView: View {
         NavigationView {
             VStack {
                 Spacer()
-                Button(editMode ? "Edit" : "Play", action: {
-                    editMode.toggle()
-                })
+                ZStack {
+                    HStack {
+                        Spacer()
+                        Button(editMode ? "Edit" : "Play", action: {
+                            editMode.toggle()
+                        })
+                        Spacer()
+                    }
+                    
+                    HStack {
+                        Spacer()
+                        if editMode {
+                            Button(action: {
+                                showingCreateStackSheet = true
+                            }) {
+                                Image(systemName: "plus")
+                            }
+                            .padding(.trailing, 20)
+                        }
+                    }
+                }
                 List(model.stacks) { stack in
                     if (!stack.isTempStack()) {
                         if editMode {
@@ -35,7 +55,12 @@ struct StacksView: View {
                         }
                         else {
                             NavigationLink(destination: GameView(stack: stack)) {
-                                Text("\(stack.name)")
+                                HStack {
+                                    Text("\(stack.name)")
+                                    Spacer()
+                                    ProgressRing(progress: model.progress(stack: stack))
+                                        .padding(.trailing, 8)
+                                }
                             }
                         }
                     }
@@ -65,6 +90,41 @@ struct StacksView: View {
                         tryLogin()
                     })
                 }
+                .sheet(isPresented: $showingCreateStackSheet, onDismiss: nil) {
+                    VStack {
+                        Text("Create New Stack")
+                            .font(.headline)
+                            .padding()
+                        
+                        TextField("Stack Name", text: $newStackName)
+                            .textFieldStyle(.roundedBorder)
+                            .padding()
+                        
+                        HStack {
+                            Button("Cancel") {
+                                showingCreateStackSheet = false
+                                newStackName = ""
+                            }
+                            .padding()
+                            
+                            Button("Create") {
+                                let newStack = Stack(id: 0, cards: [], name: newStackName)
+                                StacksService.createStack(stack: newStack) { (stack) in
+                                    if let bangStack = stack {
+                                        model.stacks.append(bangStack)
+                                        showingCreateStackSheet = false
+                                        newStackName = ""
+                                    }
+                                }
+                            }
+                            .disabled(newStackName.isEmpty)
+                            .padding()
+                        }
+                        
+                        Spacer()
+                    }
+                    .padding()
+                }
             }
         }
     }
@@ -89,6 +149,29 @@ struct StacksView: View {
             }
         }
         
+    }
+}
+
+// Small ring that fills as a stack is learned: full means every clue is at MAX_SCORE.
+struct ProgressRing: View {
+    var progress: Double
+    var size: CGFloat = 22
+    var lineWidth: CGFloat = 4
+
+    var body: some View {
+        ZStack {
+            Circle()
+                .stroke(Color.gray.opacity(0.2), lineWidth: lineWidth)
+            Circle()
+                .trim(from: 0, to: progress)
+                .stroke(progress >= 1 ? Color.green : Color.accentColor,
+                        style: StrokeStyle(lineWidth: lineWidth, lineCap: .round))
+                .rotationEffect(.degrees(-90))
+                .animation(.easeOut, value: progress)
+        }
+        .frame(width: size, height: size)
+        .accessibilityElement()
+        .accessibilityLabel("\(Int((progress * 100).rounded())) percent learned")
     }
 }
 

@@ -10,34 +10,43 @@ import SwiftUI
 struct GameView: View {
     @EnvironmentObject var model: Model
     var stack : Stack
-    var game : Game?
-    
+    // @State so SwiftUI keeps the first Game when StacksView re-renders and rebuilds this
+    // view (e.g. after a score change); a plain var would be swapped for a new Game mid-play.
+    @State private var game : Game?
+
     @State var cardFlipped = false
     @State var correct = false
     @State var incorrect = false
     @State var cardVisible = true
     @State var allowHitTesting = false
     @State var offset = 0.0
-    @State var clue : Clue
-    @State var facts : [Fact]
+    @State var clue : Clue?
+    @State var facts : [Fact]?
     @State var cardColor = Color.white
     @State var cardFlipLeft = true
     @State var score = 1
 
     init(stack: Stack) {
         self.stack = stack;
-        self.game = Game(stack: stack)
-        clue = game!.clue!
-        facts = game!.facts!
+        let game = Game(stack: stack)
+        _game = State(initialValue: game)
+        _clue = State(initialValue: game.clue)
+        _facts = State(initialValue: game.facts)
     }
 
     var body: some View {
         VStack {
             Spacer()
             ZStack {
-                CardView(animate3d:$cardFlipped, flipLeft:$cardFlipLeft, color: $cardColor, clue: $clue.facts[0], facts: $facts)
-                    .offset(x:0, y:offset)
-                    .opacity(cardVisible ? 1 : 0)
+                if let clue = clue, let facts = facts {
+                    CardView(animate3d:$cardFlipped, flipLeft:$cardFlipLeft, color: $cardColor, clue: Binding.constant(clue.facts[0]), facts: Binding.constant(facts))
+                        .offset(x:0, y:offset)
+                        .opacity(cardVisible ? 1 : 0)
+                } else {
+                    Text("No cards in this stack")
+                        .font(.title2)
+                        .foregroundColor(.gray)
+                }
 
                 VStack {
                     HStack {
@@ -62,6 +71,8 @@ struct GameView: View {
             .gesture(
                 DragGesture()
                     .onEnded {value in
+                        // Don't process gestures if there are no cards
+                        guard clue != nil, facts != nil else { return }
                         let dragVertical = abs(value.startLocation.x - value.location.x) < abs(value.startLocation.y - value.location.y)
                         let dragLeft = value.startLocation.x > value.location.x
                         let dragUp = value.startLocation.y > value.location.y
@@ -74,7 +85,9 @@ struct GameView: View {
                             } else {
                                 game!.dunnoit()
                             }
-                            score = game!.score!.score
+                            if let gameScore = game?.score {
+                                score = gameScore.score
+                            }
                             
                             withAnimation(.easeInOut) {
                                 if dragUp {
@@ -90,9 +103,9 @@ struct GameView: View {
                                 offset = 0.0
                                 cardVisible = false
                                 cardFlipped = false
-                                game!.nextCard()
-                                clue = game!.clue!
-                                facts = game!.facts!
+                                game?.nextCard()
+                                clue = game?.clue
+                                facts = game?.facts
                                 
                                 // fade feedback out
                                 withAnimation(.easeInOut(duration:0.4)) {
