@@ -73,12 +73,14 @@ struct FrontSideView : View {
     var body: some View {
 
         Text(clue.fact)
+            .font(.system(size:100))
+            .lineLimit(1)
+            .minimumScaleFactor(0.1)   // shrink long clues to fit the card on one line
             .padding(5)
             .frame(maxWidth: 300, maxHeight: 300)
             .opacity(1.0)
             .background(color)
             .cornerRadius(1.0)
-            .font(.system(size:100))
 
     }
 }
@@ -94,10 +96,12 @@ struct BackSideView : View {
                 if fact.fact != clue.fact
                 {
                     Text(fact.fact)
+                        .font(.system(size:60))
+                        .lineLimit(1)
+                        .minimumScaleFactor(0.1)   // shrink long facts to fit the card on one line
                         .padding(5)
                         .opacity(1.0)
                         .cornerRadius(1.0)
-                        .font(.system(size:60))
                         .padding()
                 }
             }

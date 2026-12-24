@@ -9,6 +9,8 @@ import Foundation
 import Combine
 
 let TEMP_STACK_ID = -1
+let MIN_SCORE = 1
+let MAX_SCORE = 5
 
 final class Model: ObservableObject {
     static let singleton = Model()
@@ -28,18 +30,27 @@ final class Model: ObservableObject {
         scores[score.clue_id] = score
     }
     
+    // Read-only: an unscored clue gets a fresh MIN_SCORE Score that is NOT stored here.
+    // It's stored when the player first scores it (Game.adjustScore -> updateScore).
+    // Never insert into `scores` here: this is called while views render (GameView.init
+    // runs for every row of StacksView), and publishing then is undefined behavior.
     func getScore(clue_id: Int) -> Score {
-        var score : Score?
-        
-        score = scores[clue_id]
-        
-        if let bangScore = score {
-            return bangScore
-        } else {
-            let newScore = Score(clue_id: clue_id, score: 0)
-            scores[clue_id] = newScore
-            return newScore
+        return scores[clue_id] ?? Score(clue_id: clue_id, score: MIN_SCORE)
+    }
+
+    // Fraction of the way from every clue at MIN_SCORE (0.0) to every clue at MAX_SCORE (1.0).
+    // Read-only, so it's safe to call while views are rendering.
+    func progress(stack: Stack) -> Double {
+        var earned = 0
+        var possible = 0
+        for card in stack.cards {
+            for clue in card.clues {
+                let score = scores[clue.id]?.score ?? MIN_SCORE
+                earned += min(max(score, MIN_SCORE), MAX_SCORE) - MIN_SCORE
+                possible += MAX_SCORE - MIN_SCORE
+            }
         }
+        return possible == 0 ? 0 : Double(earned) / Double(possible)
     }
     
     func ensureTempStack() {
