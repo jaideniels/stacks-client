@@ -14,7 +14,10 @@ struct StacksView: View {
     @State var dataLoaded = false
     @State var showingCreateStackSheet = false
     @State var newStackName = ""
-     
+    @State var stackToRemove : Stack?
+    @State var showingRemoveConfirmation = false
+    @State var showingRemoveError = false
+
     init() {
         UITableView.appearance().backgroundColor = .white
         showingAuthSheet = false
@@ -52,6 +55,16 @@ struct StacksView: View {
                             NavigationLink(destination: StackView(stack: stack)) {
                                 Text("\(stack.name)")
                             }
+                            // Attached per row rather than using .onDelete: the hidden temp
+                            // stack would make .onDelete's indexes not match model.stacks.
+                            .swipeActions(edge: .trailing, allowsFullSwipe: false) {
+                                Button(role: .destructive) {
+                                    stackToRemove = stack
+                                    showingRemoveConfirmation = true
+                                } label: {
+                                    Label("Remove", systemImage: "minus.circle")
+                                }
+                            }
                         }
                         else {
                             NavigationLink(destination: GameView(stack: stack)) {
@@ -66,6 +79,24 @@ struct StacksView: View {
                     }
                 }
                 .background(Color.white)
+                .confirmationDialog(
+                    "Remove \"\(stackToRemove?.name ?? "")\" from your stacks?",
+                    isPresented: $showingRemoveConfirmation,
+                    titleVisibility: .visible,
+                    presenting: stackToRemove
+                ) { stack in
+                    Button("Remove", role: .destructive) {
+                        removeStack(stack)
+                    }
+                    Button("Cancel", role: .cancel) {}
+                } message: { _ in
+                    Text("Your progress is kept, but you can't add it back from the app yet.")
+                }
+                .alert("Couldn't remove stack", isPresented: $showingRemoveError) {
+                    Button("OK", role: .cancel) {}
+                } message: {
+                    Text("Check your connection and try again.")
+                }
                 .onAppear() {
                     if !dataLoaded {
                         tryLogin()
@@ -126,6 +157,18 @@ struct StacksView: View {
                     .padding()
                 }
             }
+        }
+    }
+
+    // Waits for the server before removing the row, so a failed request leaves the list unchanged.
+    func removeStack(_ stack: Stack) {
+        StacksService.removeStack(stack: stack) { removed in
+            if removed {
+                model.stacks.removeAll { $0.id == stack.id }
+            } else {
+                showingRemoveError = true
+            }
+            stackToRemove = nil
         }
     }
 

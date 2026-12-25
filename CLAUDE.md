@@ -26,6 +26,7 @@ xcodebuild -project stacks.xcodeproj -scheme stacks \
 - Auth uses a bearer token. The user pastes it into the login sheet in `StacksView`, and it is stored in the Keychain under the account `com.smashcards.stacks.token`.
 - Endpoints:
   - `GET/POST stacks/`
+  - `DELETE stacks/{id}`: removes the stack from the current user's stacks only (deletes the user/stack link). The app calls this "Remove". It needs the matching endpoint in `../stacks`.
   - `POST/PATCH stacks/{id}/cards`
   - `GET/PUT scores`
 

@@ -289,4 +289,44 @@ class StacksService {
         }.resume()
     }
 
+    // Removes the stack from the current user's stacks (the server deletes only the
+    // user/stack link; the stack and its cards stay for anyone else who has it).
+    // Succeeds on 204, and on 404 since that means it's already off the user's list.
+    static func removeStack(stack: Stack, completion:@escaping (Bool) -> ()) {
+        let url = URL(string: baseUrl + "stacks/\(stack.id)")
+
+        var request : URLRequest
+
+        if let token = getToken()
+        {
+            request = URLRequest(url: url!)
+            request.setValue(" Bearer \(token)", forHTTPHeaderField: "Authorization")
+            request.httpMethod = "DELETE"
+            request.addValue("application/json", forHTTPHeaderField: "accept")
+        }
+        else
+        {
+            completion(false)
+            return
+        }
+
+        URLSession.shared.dataTask(with: request) { data, response, error in
+            var removed = false
+
+            if let bangResponse = response as? HTTPURLResponse {
+                removed = bangResponse.statusCode == 204 || bangResponse.statusCode == 404
+                if !removed {
+                    print("removeStack failed with HTTP \(bangResponse.statusCode)")
+                }
+            } else if let bangError = error {
+                print("\(bangError)")
+            }
+
+            DispatchQueue.main.async
+            {
+                completion(removed)
+            }
+        }.resume()
+    }
+
 }
