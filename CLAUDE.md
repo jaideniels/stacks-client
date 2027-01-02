@@ -4,7 +4,11 @@ This file guides Claude Code when working in this repository.
 
 ## Project
 
-**Stacks** is a SwiftUI flashcard app for iOS (bundle ID `com.smashcards.stacks`, iOS 15+, Swift 5). It is the client for a separate REST backend. The backend is the Flask app in `../stacks`, which runs both locally and in the DigitalOcean deployment. `../stacks-go` is an experimental Go port and isn't deployed. For details on the backend (data model, endpoints and gotchas), read `../stacks/CLAUDE.md`.
+**Stacks** is a SwiftUI flashcard app for iOS (bundle ID `com.smashcards.stacks`, iOS 15+, Swift 5). It is the client for a separate REST backend, which is defined by the OpenAPI spec and contract tests in `../stacks-api`. There are two implementations, both on DigitalOcean App Platform and sharing one production MySQL database:
+- **The Go app** (`../stacks-api`, https://stacks-api-y2klm.ondigitalocean.app). The client uses this one. For the API, data model and deployment, read `../stacks-api/CLAUDE.md`.
+- **The Flask app** (`../stacks`, https://stacks-tpzmh.ondigitalocean.app). It's the original and is still running as a fallback until it's retired. See `../stacks/CLAUDE.md`.
+
+`../stacks-go` is an abandoned Go port; ignore it.
 
 ## Build
 
@@ -22,11 +26,11 @@ xcodebuild -project stacks.xcodeproj -scheme stacks \
 
 ## Backend
 
-- The base URL is the `baseUrl` constant at the top of `stacks/model/StacksService.swift`. By default it points at the production Flask deployment on DigitalOcean. The commented-out lines below it point at a local Flask server (`:5000`) and the experimental Go server (`:5001`). Don't commit a local URL by accident.
+- The base URL is the `baseUrl` constant at the top of `stacks/model/StacksService.swift`. By default it points at the Go app. The commented-out lines point at the Flask app (the fallback) and at a local Go server (`127.0.0.1:5056`, started with `../stacks-api/scripts/serve-local.sh`). Don't commit a local URL by accident.
 - Auth uses a bearer token. The user pastes it into the login sheet in `StacksView`, and it is stored in the Keychain under the account `com.smashcards.stacks.token`.
 - Endpoints:
   - `GET/POST stacks/`
-  - `DELETE stacks/{id}`: removes the stack from the current user's stacks only (deletes the user/stack link). The app calls this "Remove". It needs the matching endpoint in `../stacks`.
+  - `DELETE stacks/{id}`: removes the stack from the current user's stacks only (deletes the user/stack link). The app calls this "Remove". Both backends implement it.
   - `POST/PATCH stacks/{id}/cards`
   - `GET/PUT scores`
 
