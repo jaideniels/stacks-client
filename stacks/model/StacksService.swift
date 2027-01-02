@@ -95,8 +95,7 @@ class StacksService {
 
         var request = URLRequest(url: url)
         request.httpMethod = method.rawValue
-        // The leading space in " Bearer" matches what the server has always been sent.
-        request.setValue(" Bearer \(token)", forHTTPHeaderField: "Authorization")
+        request.setValue("Bearer \(token)", forHTTPHeaderField: "Authorization")
         request.setValue("application/json", forHTTPHeaderField: "accept")
 
         if let bangBody = body {
