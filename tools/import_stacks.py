@@ -34,8 +34,7 @@ class Api:
     def request(self, method, path, body=None):
         data = json.dumps(body).encode("utf-8") if body is not None else None
         req = urllib.request.Request(self.base_url + path, data=data, method=method)
-        # Matches the header the iOS app sends, leading space included.
-        req.add_header("Authorization", " Bearer " + self.token)
+        req.add_header("Authorization", "Bearer " + self.token)
         req.add_header("accept", "application/json")
         if data is not None:
             req.add_header("Content-Type", "application/json")

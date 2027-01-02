@@ -53,5 +53,4 @@ xcodebuild -project stacks.xcodeproj -scheme stacks \
 - **Known problems** to keep in mind when touching nearby code:
   - `Game.cardLearned` divides by `clues.count`, which crashes on a card with no clues.
   - Views force-unwrap `firstIndex(where:)!`.
-  - The `Authorization` header has a leading space (`" Bearer ..."`).
   - Most decode errors are silently swallowed.
