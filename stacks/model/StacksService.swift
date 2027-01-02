@@ -8,8 +8,9 @@
 import Foundation
 import Security
 
-let baseUrl = "https://stacks-tpzmh.ondigitalocean.app/v1/"
-//let baseUrl = "http://192.168.4.69:5000/v1/"  // Python Flask version
+//let baseUrl = "https://stacks-tpzmh.ondigitalocean.app/v1/"
+let baseUrl = "https://stacks-api-y2klm.ondigitalocean.app/v1/"  // Go app (production)
+//let baseUrl = "http://127.0.0.1:5056/v1/"  // local Go server (simulator)
 
 class StacksService {
 
